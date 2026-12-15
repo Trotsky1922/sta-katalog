@@ -2,13 +2,17 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = __dirname;
-const SRC_DIR = path.join(ROOT, '_source', 'vk_wiki_1618109');
-const PAGES_DIR = path.join(ROOT, 'pages');
-const IMAGES_DIR = path.join(ROOT, 'images');
-const ASSETS_DIR = path.join(ROOT, 'assets');
+const DATA_DIR = path.join(ROOT, 'data');
+const CONTENT_DIR = path.join(DATA_DIR, 'content');
+const SRC_IMAGES_DIR = path.join(ROOT, 'images');
+const SRC_ASSETS_DIR = path.join(ROOT, 'assets');
+const DIST_DIR = path.join(ROOT, 'dist');
+const DIST_PAGES_DIR = path.join(DIST_DIR, 'pages');
+const DIST_IMAGES_DIR = path.join(DIST_DIR, 'images');
+const DIST_ASSETS_DIR = path.join(DIST_DIR, 'assets');
+
 const ROOT_CATALOG_ID = '52844905';
 
-// Sidebar navigation sections (main catalog structure)
 const SIDEBAR_MAIN = [
   { id: '52844905', label: 'КАТАЛОГ (Главная)' },
   { id: '50840244', label: 'Жилые здания' },
@@ -72,6 +76,7 @@ function ensureDir(dir) {
 function copyDir(src, dest) {
   ensureDir(dest);
   let count = 0;
+  if (!fs.existsSync(src)) return 0;
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
     const s = path.join(src, entry.name);
     const d = path.join(dest, entry.name);
@@ -83,7 +88,15 @@ function copyDir(src, dest) {
   return count;
 }
 
-function renderSidebar(rootPrefix, activeId) {
+// Convert root-relative links/images in data/content/<id>.html for subpages (pages/<id>.html)
+function adjustRelativePaths(html, rootPrefix) {
+  if (!rootPrefix) return html;
+  let out = html.replace(/(<img\b[^>]*?\ssrc=")(images\/[^"]+")/gi, `$1${rootPrefix}$2`);
+  out = out.replace(/(<a\b[^>]*?\shref=")(pages\/[^"]+"|index\.html(?:#[^"]*)?"|all\.html")/gi, `$1${rootPrefix}$2`);
+  return out;
+}
+
+function renderSidebar(rootPrefix, activeId, totalCount) {
   const linkHref = (id) =>
     id === ROOT_CATALOG_ID ? `${rootPrefix}index.html` : `${rootPrefix}pages/${id}.html`;
   const renderList = (items) =>
@@ -113,15 +126,23 @@ ${renderList(SIDEBAR_EXTRA)}
   </ul>
   <div class="vk-sidebar-divider"></div>
   <ul class="vk-sidebar-nav">
-    <li><a href="${rootPrefix}all.html"${activeId === 'ALL' ? ' class="active"' : ''}>Все страницы (1041)</a></li>
+    <li><a href="${rootPrefix}all.html"${activeId === 'ALL' ? ' class="active"' : ''}>Все страницы (${totalCount})</a></li>
+    <li><a href="${rootPrefix}edit.html?new=1">＋ Новая страница</a></li>
   </ul>
 </aside>`;
 }
 
-function renderPage({ title, bodyHtml, rootPrefix, pageId, vkPageId }) {
-  const vkLink = vkPageId
-    ? `<a class="vk-pill" href="https://vk.com/page-1618109_${vkPageId}" target="_blank" rel="noopener">Открыть в ВК ↗</a>`
+function renderPage({ title, bodyHtml, rootPrefix, pageId, vkPageId, totalCount, editable = true }) {
+  const editLink = editable
+    ? `<a class="vk-pill vk-pill-edit" href="${rootPrefix}edit.html?id=${encodeURIComponent(pageId)}">✎ Редактировать</a>`
     : '';
+  const newSubLink = editable
+    ? `<a class="vk-pill" href="${rootPrefix}edit.html?new=1&amp;parent=${encodeURIComponent(pageId)}" title="Создать новую страницу и добавить ссылку на неё в этот раздел">＋ Подраздел</a>`
+    : '';
+  const vkLink = vkPageId && /^\d+$/.test(vkPageId)
+    ? `<a class="vk-pill" href="https://vk.com/page-1618109_${vkPageId}" target="_blank" rel="noopener">ВК ↗</a>`
+    : '';
+
   return `<!DOCTYPE html>
 <html lang="ru" data-root="${rootPrefix}" data-page-id="${pageId}">
 <head>
@@ -146,18 +167,20 @@ function renderPage({ title, bodyHtml, rootPrefix, pageId, vkPageId }) {
     </div>
     <nav class="vk-topnav">
       <a href="${rootPrefix}index.html"${pageId === ROOT_CATALOG_ID ? ' class="active"' : ''}>Каталог</a>
-      <a href="${rootPrefix}pages/50840244.html"${pageId === '50840244' ? ' class="active"' : ''}>Жилые</a>
-      <a href="${rootPrefix}all.html"${pageId === 'ALL' ? ' class="active"' : ''}>Все (1041)</a>
+      <a href="${rootPrefix}all.html"${pageId === 'ALL' ? ' class="active"' : ''}>Все (${totalCount})</a>
+      <a href="${rootPrefix}edit.html?new=1" class="vk-topnav-cta">＋ Добавить</a>
     </nav>
   </div>
 </header>
 
 <div class="vk-layout">
-${renderSidebar(rootPrefix, pageId)}
+${renderSidebar(rootPrefix, pageId, totalCount)}
   <main class="vk-card">
     <div class="vk-page-header">
       <h1>${escapeHtml(title)}</h1>
       <div class="vk-page-meta">
+        ${editLink}
+        ${newSubLink}
         ${vkLink}
       </div>
     </div>
@@ -168,7 +191,7 @@ ${bodyHtml}
 </div>
 
 <footer class="vk-footer">
-  Архив вики-каталога сообщества <a href="https://vk.com/club1618109" target="_blank" rel="noopener">«Советская типовая архитектура» (vk.com/club1618109)</a> · <a href="${rootPrefix}all.html">Полный список страниц</a>
+  Каталог сообщества <a href="https://vk.com/club1618109" target="_blank" rel="noopener">«Советская типовая архитектура»</a> · <a href="${rootPrefix}all.html">Все страницы (${totalCount})</a> · <a href="${rootPrefix}edit.html">Редактор для админов</a>
 </footer>
 <script src="${rootPrefix}assets/app.js"></script>
 </body>
@@ -176,234 +199,68 @@ ${bodyHtml}
 `;
 }
 
-// 1. Read all source pages
-const srcFiles = fs
-  .readdirSync(SRC_DIR)
-  .filter((f) => f.endsWith('.html') && f !== 'index.html');
+// Clean & prepare dist/
+fs.rmSync(DIST_DIR, { recursive: true, force: true });
+ensureDir(DIST_PAGES_DIR);
+ensureDir(DIST_IMAGES_DIR);
+ensureDir(DIST_ASSETS_DIR);
 
-const pages = new Map();
-const normTitleToId = new Map();
+// Load manifest
+const pagesList = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'pages.json'), 'utf8'));
+const totalCount = pagesList.length;
 
-for (const file of srcFiles) {
-  const m = file.match(/^(\d+)_(.+)\.html$/);
-  if (!m) continue;
-  const id = m[1];
-  const fallbackTitle = m[2];
-  const raw = fs.readFileSync(path.join(SRC_DIR, file), 'utf8');
-
-  const titleMatch = raw.match(/<title>([\s\S]*?)<\/title>/i);
-  const title = titleMatch ? titleMatch[1].trim() : fallbackTitle;
-
-  let body = '';
-  const bodyMatch = raw.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-  if (bodyMatch) {
-    body = bodyMatch[1].replace(/^\s*<h1>[\s\S]*?<\/h1>\s*/i, '').trim();
-  }
-
-  pages.set(id, { id, title, file, body });
-  normTitleToId.set(title.toLowerCase().replace(/[_\s]+/g, ' ').trim(), id);
-  normTitleToId.set(fallbackTitle.toLowerCase().replace(/[_\s]+/g, ' ').trim(), id);
+// Copy static assets, images, edit.html
+const imgCount = copyDir(SRC_IMAGES_DIR, DIST_IMAGES_DIR);
+copyDir(SRC_ASSETS_DIR, DIST_ASSETS_DIR);
+if (fs.existsSync(path.join(ROOT, 'edit.html'))) {
+  fs.copyFileSync(path.join(ROOT, 'edit.html'), path.join(DIST_DIR, 'edit.html'));
 }
 
-console.log(`Loaded ${pages.size} wiki pages.`);
-
-// 2. Copy images
-const imgCount = copyDir(path.join(SRC_DIR, 'images'), IMAGES_DIR);
-console.log(`Copied ${imgCount} images.`);
-
-// 3. Link & HTML rewriter
-const stats = {
-  internalLinks: 0,
-  pagesQueryResolved: 0,
-  vkLinks: 0,
-  awayUnwrapped: 0,
-  externalLinks: 0,
-  missingInternalFallback: 0,
-  unhandledRelative: 0
-};
-
-function makePageHref(targetId, rootPrefix) {
-  return targetId === ROOT_CATALOG_ID
-    ? `${rootPrefix}index.html`
-    : `${rootPrefix}pages/${targetId}.html`;
-}
-
-function rewriteHtml(html, rootPrefix) {
-  // Remove broken VK inline JS handlers (goAway, showPhotosBox)
-  let out = html.replace(/\s+onclick="[^"]*"/gi, '');
-
-  // Rewrite <img src="images/..."> and add lazy loading
-  out = out.replace(/<img([^>]*?)\ssrc="([^"]+)"([^>]*)>/gi, (full, pre, src, post) => {
-    let newSrc = src;
-    if (src.startsWith('images/')) {
-      newSrc = rootPrefix + src;
-    }
-    const hasLoading = /loading=/i.test(pre + post);
-    return `<img${pre} src="${newSrc}"${hasLoading ? '' : ' loading="lazy"'}${post}>`;
-  });
-
-  // Rewrite all <a ... href="..."> tags
-  out = out.replace(/<a\b([^>]*?)\shref="([^"]+)"([^>]*)>/gi, (full, pre, rawHref, post) => {
-    const href = rawHref.replace(/&amp;/g, '&').trim();
-    const attrs = pre + post;
-    let newHref = href;
-    let isExternal = false;
-
-    // Case 1: Internal wiki page by ID (/page-1618109_ID or https://vk.(com|ru)/page-1618109_ID)
-    const internalIdMatch = href.match(/^(?:https?:\/\/(?:m\.)?vk\.(?:com|ru))?\/page-1618109_(\d+)(#.*)?$/i);
-    if (internalIdMatch) {
-      const pid = internalIdMatch[1];
-      const hash = internalIdMatch[2] || '';
-      if (pages.has(pid)) {
-        newHref = makePageHref(pid, rootPrefix) + hash;
-        stats.internalLinks++;
-      } else {
-        newHref = `https://vk.com/page-1618109_${pid}${hash}`;
-        isExternal = true;
-        stats.missingInternalFallback++;
-      }
-    }
-    // Case 2: /pages?oid=-1618109&p=...
-    else if (/^(?:https?:\/\/(?:m\.)?vk\.(?:com|ru))?\/pages\?/i.test(href)) {
-      const pm = href.match(/[?&]p=([^&]+)/i);
-      let resolved = false;
-      if (pm) {
-        let decoded = pm[1];
-        try {
-          decoded = decodeURIComponent(decoded);
-        } catch {}
-        const norm = decoded.replace(/_/g, ' ').toLowerCase().trim();
-        if (normTitleToId.has(norm)) {
-          newHref = makePageHref(normTitleToId.get(norm), rootPrefix);
-          stats.pagesQueryResolved++;
-          resolved = true;
-        } else if (/^_(\d+)$/.test(decoded) && pages.has(decoded.slice(1))) {
-          newHref = makePageHref(decoded.slice(1), rootPrefix);
-          stats.pagesQueryResolved++;
-          resolved = true;
-        } else if (/^\/?p?hoto-?\d+_\d+/i.test(decoded)) {
-          const ph = decoded.match(/(\d+_\d+)/);
-          const neg = decoded.includes('-') ? '-' : '';
-          newHref = `https://vk.com/photo${neg}${ph[1]}`;
-          isExternal = true;
-          stats.vkLinks++;
-          resolved = true;
-        } else if (/^https?:\/\//i.test(decoded)) {
-          newHref = decoded;
-          isExternal = true;
-          stats.externalLinks++;
-          resolved = true;
-        }
-      }
-      if (!resolved) {
-        newHref = href.startsWith('http') ? href : 'https://vk.com' + href;
-        isExternal = true;
-        stats.vkLinks++;
-      }
-    }
-    // Case 3: Typo /page1618109_457355489
-    else if (href === '/page1618109_457355489') {
-      newHref = 'https://vk.com/photo-1618109_457355489';
-      isExternal = true;
-      stats.vkLinks++;
-    }
-    // Case 4: /away.php?to=...
-    else if (href.startsWith('/away.php?')) {
-      const tm = href.match(/[?&]to=([^&]+)/i);
-      if (tm) {
-        try {
-          newHref = decodeURIComponent(tm[1]);
-        } catch {
-          newHref = 'https://vk.com' + href;
-        }
-      } else {
-        newHref = 'https://vk.com' + href;
-      }
-      isExternal = true;
-      stats.awayUnwrapped++;
-    }
-    // Case 5: Relative VK paths (/photo..., /album..., /id..., /page-OTHER..., etc.)
-    else if (href.startsWith('/')) {
-      newHref = 'https://vk.com' + href;
-      isExternal = true;
-      stats.vkLinks++;
-    }
-    // Case 6: External HTTP(S) links
-    else if (/^https?:\/\//i.test(href)) {
-      newHref = href;
-      isExternal = true;
-      stats.externalLinks++;
-    }
-    // Case 7: Anchor link (#...)
-    else if (href.startsWith('#')) {
-      newHref = href;
-    } else {
-      stats.unhandledRelative++;
-    }
-
-    let finalAttrs = attrs;
-    if (isExternal) {
-      if (!/target=/i.test(finalAttrs)) finalAttrs += ' target="_blank"';
-      if (!/rel=/i.test(finalAttrs)) finalAttrs += ' rel="noopener"';
-      if (!/wk_photo/i.test(finalAttrs)) {
-        if (/class="([^"]*)"/i.test(finalAttrs)) {
-          finalAttrs = finalAttrs.replace(/class="([^"]*)"/i, 'class="$1 ext-vk"');
-        } else {
-          finalAttrs += ' class="ext-vk"';
-        }
-      }
-    }
-
-    return `<a${finalAttrs} href="${escapeHtml(newHref)}">`;
-  });
-
-  return out;
-}
-
-// 4. Generate all pages
-ensureDir(PAGES_DIR);
-ensureDir(ASSETS_DIR);
-
+// Build all pages & search index
 const searchIndex = [];
+for (const entry of pagesList) {
+  const contentPath = path.join(CONTENT_DIR, `${entry.id}.html`);
+  const bodyRoot = fs.existsSync(contentPath)
+    ? fs.readFileSync(contentPath, 'utf8')
+    : '<p>Страница пуста.</p>';
 
-for (const page of pages.values()) {
-  const rewrittenForSubpage = rewriteHtml(page.body, '../');
-  const html = renderPage({
-    title: page.title,
-    bodyHtml: rewrittenForSubpage,
+  const bodySub = adjustRelativePaths(bodyRoot, '../');
+  const subHtml = renderPage({
+    title: entry.title,
+    bodyHtml: bodySub,
     rootPrefix: '../',
-    pageId: page.id,
-    vkPageId: page.id
+    pageId: entry.id,
+    vkPageId: entry.id,
+    totalCount,
+    editable: true
   });
-  fs.writeFileSync(path.join(PAGES_DIR, `${page.id}.html`), html, 'utf8');
+  fs.writeFileSync(path.join(DIST_PAGES_DIR, `${entry.id}.html`), subHtml, 'utf8');
 
-  // If this is the root КАТАЛОГ page, also write root index.html
-  if (page.id === ROOT_CATALOG_ID) {
-    const rewrittenForRoot = rewriteHtml(page.body, '');
+  if (entry.id === ROOT_CATALOG_ID) {
     const indexHtml = renderPage({
-      title: 'КАТАЛОГ — Советская типовая архитектура',
-      bodyHtml: rewrittenForRoot,
+      title: entry.title === 'КАТАЛОГ' ? 'КАТАЛОГ — Советская типовая архитектура' : entry.title,
+      bodyHtml: bodyRoot,
       rootPrefix: '',
-      pageId: page.id,
-      vkPageId: page.id
+      pageId: entry.id,
+      vkPageId: entry.id,
+      totalCount,
+      editable: true
     });
-    fs.writeFileSync(path.join(ROOT, 'index.html'), indexHtml, 'utf8');
+    fs.writeFileSync(path.join(DIST_DIR, 'index.html'), indexHtml, 'utf8');
   }
 
-  // Build search index entry (title + clean text excerpt up to 240 chars)
-  const plain = stripHtml(page.body).replace(/\|\s*НАЗАД\s*\|/g, '').trim();
+  const plain = stripHtml(bodyRoot).replace(/\|\s*НАЗАД\s*\|/g, '').trim();
   searchIndex.push({
-    id: page.id,
-    t: page.title,
+    id: entry.id,
+    t: entry.title,
     s: plain.slice(0, 240)
   });
 }
 
-// Sort search index alphabetically by Russian locale
 searchIndex.sort((a, b) => a.t.localeCompare(b.t, 'ru', { numeric: true }));
-fs.writeFileSync(path.join(ASSETS_DIR, 'search-index.json'), JSON.stringify(searchIndex), 'utf8');
+fs.writeFileSync(path.join(DIST_ASSETS_DIR, 'search-index.json'), JSON.stringify(searchIndex), 'utf8');
 
-// 5. Generate all.html (complete directory of all 1041 pages)
+// Build all.html
 const allItemsHtml = searchIndex
   .map((item) => {
     const href = item.id === ROOT_CATALOG_ID ? 'index.html' : `pages/${item.id}.html`;
@@ -412,23 +269,23 @@ const allItemsHtml = searchIndex
   .join('\n');
 
 const allBody = `<input type="search" id="vkAllFilter" class="vk-all-filter" placeholder="Фильтр по названию страницы (например, 1-447, общежития, Украина)..." autocomplete="off">
-<div id="vkAllCount" class="vk-all-count">Показано страниц: ${searchIndex.length} из ${searchIndex.length}</div>
+<div id="vkAllCount" class="vk-all-count">Показано страниц: ${totalCount} из ${totalCount}</div>
 <ul id="vkAllList" class="vk-all-grid">
 ${allItemsHtml}
 </ul>`;
 
 const allPageHtml = renderPage({
-  title: `Все страницы каталога (${searchIndex.length})`,
+  title: `Все страницы каталога (${totalCount})`,
   bodyHtml: allBody,
   rootPrefix: '',
   pageId: 'ALL',
-  vkPageId: null
+  vkPageId: null,
+  totalCount,
+  editable: false
 });
-fs.writeFileSync(path.join(ROOT, 'all.html'), allPageHtml, 'utf8');
+fs.writeFileSync(path.join(DIST_DIR, 'all.html'), allPageHtml, 'utf8');
 
-// 6. Write .nojekyll for GitHub Pages
-fs.writeFileSync(path.join(ROOT, '.nojekyll'), '', 'utf8');
+// Write .nojekyll
+fs.writeFileSync(path.join(DIST_DIR, '.nojekyll'), '', 'utf8');
 
-console.log('Build complete!');
-console.log('Stats:', stats);
-console.log(`search-index.json size: ${(fs.statSync(path.join(ASSETS_DIR, 'search-index.json')).size / 1024).toFixed(1)} KB`);
+console.log(`Built ${totalCount} pages + ${imgCount} images into dist/`);

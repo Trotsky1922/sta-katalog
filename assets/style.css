@@ -241,6 +241,15 @@ body {
   color: #fff;
 }
 
+.vk-topnav a.vk-topnav-cta {
+  background: rgba(255, 255, 255, 0.2);
+  font-weight: 600;
+}
+
+.vk-topnav a.vk-topnav-cta:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
 /* Main Page Layout */
 .vk-layout {
   max-width: 1120px;
@@ -359,6 +368,15 @@ body {
 .vk-pill:hover {
   background: #dce6f2;
   text-decoration: none;
+}
+
+.vk-pill-edit {
+  background: #4a76a8;
+  color: #fff !important;
+}
+
+.vk-pill-edit:hover {
+  background: #3d638e;
 }
 
 /* Wiki Body Content — Authentic VK Wiki Typography */

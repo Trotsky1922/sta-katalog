@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Редактор каталога — СТА</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/editor.css">
+</head>
+<body>
+<header class="vk-topbar">
+  <div class="vk-topbar-inner">
+    <a class="vk-brand" href="index.html">
+      <span class="vk-brand-badge">СТА</span>
+      <span class="vk-brand-text">Редактор каталога</span>
+    </a>
+    <nav class="vk-topnav">
+      <a href="index.html">← В каталог</a>
+      <a href="all.html">Все страницы</a>
+      <a href="edit.html?new=1" class="vk-topnav-cta">＋ Новая страница</a>
+    </nav>
+  </div>
+</header>
+
+<div class="ed-wrap">
+  <div id="edStatus" class="ed-status"></div>
+
+  <!-- Auth & Admin Status -->
+  <div class="ed-card">
+    <div class="ed-auth-bar" id="edAuthBar">
+      <div class="ed-user-info" id="edUserInfo">
+        <span>Для сохранения правок войдите с токеном GitHub</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <a id="edHistoryLink" class="ed-btn ed-btn-sm" href="https://github.com/Trotsky1922/sta-katalog/commits/main" target="_blank" rel="noopener">История правок ↗</a>
+        <button type="button" id="edLogoutBtn" class="ed-btn ed-btn-sm" style="display:none;">Выйти</button>
+      </div>
+    </div>
+
+    <div class="ed-login-box" id="edLoginBox">
+      <h2>Вход для администраторов группы</h2>
+      <p style="margin:0;color:#555;">Правки сохраняются прямо в репозиторий GitHub, и сайт автоматически пересобирается за ~30 секунд. Право редактировать есть у всех, кого владелец добавил в <b>Collaborators</b> репозитория.</p>
+      <ol class="ed-login-steps">
+        <li>Попросите главного админа добавить ваш GitHub-аккаунт в <a href="https://github.com/Trotsky1922/sta-katalog/settings/access" target="_blank" rel="noopener">Settings → Collaborators</a> (делается один раз).</li>
+        <li>Создайте персональный токен на <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub Fine-grained Tokens</a>: выберите репозиторий <code>sta-katalog</code> и выдайте право <b>Contents → Read and write</b> (и <b>Actions → Read-only</b> для отслеживания публикации).</li>
+        <li>Вставьте токен ниже — он сохранится только в вашем браузере.</li>
+      </ol>
+      <div class="ed-login-row">
+        <input type="password" id="edTokenInput" class="ed-input" placeholder="Вставьте GitHub token (github_pat_... или ghp_...)" autocomplete="off">
+        <button type="button" id="edLoginBtn" class="ed-btn ed-btn-primary">Войти</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page Editor Card -->
+  <div class="ed-card" id="edEditorCard">
+    <div class="ed-header-row">
+      <div class="ed-title-row">
+        <input type="text" id="edTitleInput" class="ed-title-input" placeholder="Название страницы или серии (например, Серия 1-464)">
+        <a id="edViewPageBtn" class="ed-btn" href="index.html" style="display:none;">Открыть страницу</a>
+      </div>
+      <label class="ed-parent-opt" id="edParentOpt" style="display:none;">
+        <input type="checkbox" id="edAddToParent" checked>
+        <span id="edParentLabel">Добавить ссылку на новую страницу в родительский раздел</span>
+      </label>
+    </div>
+
+    <div class="ed-toolbar" id="edToolbar">
+      <button type="button" class="ed-tb-btn" data-cmd="bold" title="Жирный"><b>Ж</b></button>
+      <button type="button" class="ed-tb-btn" data-cmd="italic" title="Курсив"><i>К</i></button>
+      <span class="ed-tb-sep"></span>
+      <button type="button" class="ed-tb-btn" data-action="h1" title="Крупный заголовок раздела">Заголовок 1</button>
+      <button type="button" class="ed-tb-btn" data-action="h2" title="Подзаголовок">Заголовок 2</button>
+      <button type="button" class="ed-tb-btn" data-cmd="insertUnorderedList" title="Маркированный список">• Список</button>
+      <button type="button" class="ed-tb-btn" data-cmd="indent" title="Увеличить вложенность">→</button>
+      <button type="button" class="ed-tb-btn" data-cmd="outdent" title="Уменьшить вложенность">←</button>
+      <span class="ed-tb-sep"></span>
+      <button type="button" class="ed-tb-btn" data-action="internalLink" title="Вставить ссылку на страницу каталога">🔗 Раздел</button>
+      <button type="button" class="ed-tb-btn" data-action="externalLink" title="Вставить ссылку на альбом/фото ВК или сайт">🌐 Ссылка ВК</button>
+      <button type="button" class="ed-tb-btn" data-action="quote" title="Вставить карточку характеристик серии">📋 Карточка</button>
+      <button type="button" class="ed-tb-btn" data-action="photoRow" title="Вставить таблицу «Фото + Описание»">▦ Таблица</button>
+      <button type="button" class="ed-tb-btn" data-action="uploadImage" title="Загрузить фото с компьютера">🖼 Фото</button>
+      <input type="file" id="edImageFile" accept="image/*" style="display:none;">
+
+      <div class="ed-mode-tabs">
+        <button type="button" class="ed-mode-tab active" data-mode="visual">Визуальный</button>
+        <button type="button" class="ed-mode-tab" data-mode="html">HTML-код</button>
+      </div>
+    </div>
+
+    <div id="edVisual" class="ed-visual vk-wiki-body" contenteditable="true" spellcheck="true"></div>
+    <textarea id="edHtml" class="ed-html" spellcheck="false"></textarea>
+
+    <div class="ed-footer-bar">
+      <input type="text" id="edCommitMsg" class="ed-input" placeholder="Комментарий к правке (необязательно, например: добавил серию 1-464Д)">
+      <button type="button" id="edSaveBtn" class="ed-btn ed-btn-primary">💾 Сохранить и опубликовать</button>
+      <button type="button" id="edDeleteBtn" class="ed-btn ed-btn-danger" style="display:none;">🗑 Удалить страницу</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Pick Internal Catalog Page -->
+<div class="ed-modal-backdrop" id="edInternalModal">
+  <div class="ed-modal">
+    <div class="ed-modal-head">
+      <span>Ссылка на страницу каталога</span>
+      <button type="button" class="ed-modal-close" data-close="edInternalModal">×</button>
+    </div>
+    <div class="ed-modal-body">
+      <input type="text" id="edInternalText" class="ed-input" placeholder="Текст ссылки (если пусто — возьмётся название страницы)">
+      <input type="search" id="edInternalSearch" class="ed-input" placeholder="Поиск страницы (например, 1-464, Жилые здания)...">
+      <div class="ed-picker-list" id="edInternalList"></div>
+    </div>
+    <div class="ed-modal-foot">
+      <button type="button" class="ed-btn" data-close="edInternalModal">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: External / VK Link -->
+<div class="ed-modal-backdrop" id="edExternalModal">
+  <div class="ed-modal">
+    <div class="ed-modal-head">
+      <span>Вставить ссылку ВК или внешний сайт</span>
+      <button type="button" class="ed-modal-close" data-close="edExternalModal">×</button>
+    </div>
+    <div class="ed-modal-body">
+      <input type="url" id="edExternalUrl" class="ed-input" placeholder="https://vk.com/album-1618109_...">
+      <input type="text" id="edExternalText" class="ed-input" placeholder="Текст ссылки (например, Фотоальбом 1-464А-14)">
+    </div>
+    <div class="ed-modal-foot">
+      <button type="button" class="ed-btn" data-close="edExternalModal">Отмена</button>
+      <button type="button" id="edExternalInsertBtn" class="ed-btn ed-btn-primary">Вставить</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/editor.js"></script>
+</body>
+</html>

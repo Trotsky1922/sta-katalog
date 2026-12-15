@@ -1,3 +1,5 @@
 _source/
+dist/
+migrate_to_data.js
 .DS_Store
 Thumbs.db
