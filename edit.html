@@ -39,11 +39,24 @@
 
     <div class="ed-login-box" id="edLoginBox">
       <h2>Вход для администраторов группы</h2>
-      <p style="margin:0;color:#555;">Правки сохраняются прямо в репозиторий GitHub, и сайт автоматически пересобирается за ~30 секунд. Право редактировать есть у всех, кого владелец добавил в <b>Collaborators</b> репозитория.</p>
+      <p style="margin:0;color:#555;">Правки сохраняются прямо в репозиторий GitHub, и сайт автоматически пересобирается за ~30 секунд. Право редактировать есть у владельца и всех, кого он добавил в <a href="https://github.com/Trotsky1922/sta-katalog/settings/access" target="_blank" rel="noopener">Settings → Collaborators</a>.</p>
+
       <ol class="ed-login-steps">
-        <li>Попросите главного админа добавить ваш GitHub-аккаунт в <a href="https://github.com/Trotsky1922/sta-katalog/settings/access" target="_blank" rel="noopener">Settings → Collaborators</a> (делается один раз).</li>
-        <li>Создайте персональный токен на <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub Fine-grained Tokens</a>: выберите репозиторий <code>sta-katalog</code> и выдайте право <b>Contents → Read and write</b> (и <b>Actions → Read-only</b> для отслеживания публикации).</li>
-        <li>Вставьте токен ниже — он сохранится только в вашем браузере.</li>
+        <li><b>Доступ (один раз):</b> попросите владельца каталога добавить ваш GitHub-аккаунт в <a href="https://github.com/Trotsky1922/sta-katalog/settings/access" target="_blank" rel="noopener">Settings → Collaborators</a> и примите приглашение на почте или в уведомлениях GitHub.</li>
+        <li><b>Создайте токен для входа:</b>
+          <ul style="margin:6px 0 6px 18px;padding:0;">
+            <li><b>Для владельца репозитория</b> — откройте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained personal access tokens</a>:<br>
+              • <b>Token name:</b> любое название (например, <code>sta</code>), <b>Expiration:</b> выберите срок (или <code>No expiration</code>).<br>
+              • В блоке <b>Repository access</b> переключите с <code>Public repositories</code> на <b>Only select repositories</b> и выберите <code>sta-katalog</code>.<br>
+              • Раскройте <b>Permissions → Repository permissions</b> и поставьте:<br>
+              &nbsp;&nbsp;— <b>Contents</b> → <b>Read and write</b> <i>(обязательно — для сохранения правок и загрузки фото)</i><br>
+              &nbsp;&nbsp;— <b>Actions</b> → <b>Read-only</b> <i>(необязательно — чтобы видеть статус «Опубликовано»)</i><br>
+              • Пролистайте вниз и нажмите <b>Generate token</b>.
+            </li>
+            <li style="margin-top:6px;"><b>Для остальных админов (Collaborators) — самый простой способ:</b> откройте <a href="https://github.com/settings/tokens/new" target="_blank" rel="noopener">Classic personal access tokens</a>, введите название (например, <code>sta</code>), поставьте одну галочку <b><code>public_repo</code></b> и нажмите <b>Generate token</b>.</li>
+          </ul>
+        </li>
+        <li><b>Войдите:</b> скопируйте полученный токен (<code>github_pat_...</code> или <code>ghp_...</code>) и вставьте в поле ниже — он сохранится только в вашем браузере.</li>
       </ol>
       <div class="ed-login-row">
         <input type="password" id="edTokenInput" class="ed-input" placeholder="Вставьте GitHub token (github_pat_... или ghp_...)" autocomplete="off">
